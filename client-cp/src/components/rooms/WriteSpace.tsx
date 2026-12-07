@@ -53,15 +53,19 @@ const WriteSpace = ({ notesState }: WriteSpaceProps) => {
 	const MenuButton = ({
 		onClick,
 		isActive = false,
+		label,
 		children,
 	}: {
 		onClick: () => void;
 		isActive?: boolean;
+		label: string;
 		children: React.ReactNode;
 	}) => (
 		<button
 			type="button"
 			onClick={onClick}
+			aria-label={label}
+			aria-pressed={isActive}
 			className={`p-1.5 rounded hover:bg-[#353535] transition-colors
         ${isActive ? "bg-[#353535]" : "bg-transparent"}
         focus:outline-none focus:ring-2 focus:ring-[#0f62fe] focus:ring-offset-1 focus:ring-offset-[#161616]`}
@@ -80,6 +84,7 @@ const WriteSpace = ({ notesState }: WriteSpaceProps) => {
 					<MenuButton
 						onClick={() => editor?.chain().focus().toggleBold().run()}
 						isActive={editor?.isActive("bold")}
+						label="Bold"
 					>
 						<Bold size={16} />
 					</MenuButton>
@@ -87,6 +92,7 @@ const WriteSpace = ({ notesState }: WriteSpaceProps) => {
 					<MenuButton
 						onClick={() => editor?.chain().focus().toggleItalic().run()}
 						isActive={editor?.isActive("italic")}
+						label="Italic"
 					>
 						<Italic size={16} />
 					</MenuButton>
@@ -94,6 +100,7 @@ const WriteSpace = ({ notesState }: WriteSpaceProps) => {
 					<MenuButton
 						onClick={() => editor?.chain().focus().toggleBulletList().run()}
 						isActive={editor?.isActive("bulletList")}
+						label="Bullet list"
 					>
 						<List size={16} />
 					</MenuButton>
@@ -101,6 +108,7 @@ const WriteSpace = ({ notesState }: WriteSpaceProps) => {
 					<MenuButton
 						onClick={() => editor?.chain().focus().toggleCodeBlock().run()}
 						isActive={editor?.isActive("codeBlock")}
+						label="Code block"
 					>
 						<CodeIcon size={16} />
 					</MenuButton>
@@ -108,6 +116,7 @@ const WriteSpace = ({ notesState }: WriteSpaceProps) => {
 					<MenuButton
 						onClick={() => editor?.chain().focus().toggleBlockquote().run()}
 						isActive={editor?.isActive("blockquote")}
+						label="Blockquote"
 					>
 						<Quote size={16} />
 					</MenuButton>

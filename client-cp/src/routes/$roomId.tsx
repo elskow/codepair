@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Camera, CameraOff, Mic, MicOff } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ConfirmationModal } from "../components/common/ConfirmationModal.tsx";
 import Clock from "../components/rooms/Clock.tsx";
 import { RoomLayout } from "../components/rooms/RoomLayout.tsx";
 import TabView from "../components/rooms/TabView.tsx";
@@ -10,10 +11,12 @@ import VideoStream from "../components/rooms/VideoStream.tsx";
 import WriteSpace from "../components/rooms/WriteSpace.tsx";
 import { wsBase } from "../config/endpoints";
 import { SUPPORTED_LANGUAGES } from "../config/languages";
+import { useToast } from "../context/ToastContext.tsx";
 import { useAuth } from "../hooks/useAuth";
 import { useChat } from "../hooks/useChat.ts";
 import useEditorPeer from "../hooks/useEditorPeer";
 import useNotesPeer from "../hooks/useNotesPeer.ts";
+import { useRoomState } from "../hooks/useRoomState";
 import { useRooms } from "../hooks/useRooms";
 import useWebRTC from "../hooks/useWebRTC";
 import { apiClient } from "../services/apiClient";
@@ -27,11 +30,21 @@ function RoomComponent() {
 	const { roomId } = Route.useParams();
 	const [room, setRoom] = useState<RoomType | null>(null);
 	const [isLoading, setIsLoading] = useState(true);
+	const [isEnding, setIsEnding] = useState(false);
+	const [confirmEnd, setConfirmEnd] = useState(false);
 	const [error, setError] = useState<Error | null>(null);
 	const navigate = useNavigate();
-	const { isAuthenticated, user } = useAuth();
+	const { show } = useToast();
+	const { isAuthenticated, isLoading: isLoadingAuth, user } = useAuth();
 	const { joinRoom, endRoom } = useRooms();
 	const [isCandidate, setIsCandidate] = useState(false);
+
+	const roomState = useRoomState(
+		roomId,
+		room?.token ?? null,
+		Boolean(room?.isActive),
+		5000,
+	);
 
 	const webRTC = useWebRTC(
 		room?.isActive ? `${wsBase}/videochat` : null,
@@ -160,21 +173,11 @@ function RoomComponent() {
 				return;
 			}
 
-			// Case 3: No token - check if we should wait for auth
-			const storedRoomId = localStorage.getItem("lastVisitedRoom");
-			if (storedRoomId === roomId) {
-				// Don't redirect yet, wait for auth to complete
-				return;
-			}
 			throw new Error("Authentication required");
 		} catch (err) {
 			setError(err instanceof Error ? err : new Error("Failed to load room"));
-			if (!isAuthenticated) {
-				// Only redirect if this isn't the last visited room
-				const storedRoomId = localStorage.getItem("lastVisitedRoom");
-				if (storedRoomId !== roomId) {
-					await navigate({ to: "/login" });
-				}
+			if (!isAuthenticated && !roomToken) {
+				await navigate({ to: "/login" });
 			}
 		} finally {
 			setIsLoading(false);
@@ -182,9 +185,10 @@ function RoomComponent() {
 	}, [roomId, isAuthenticated, navigate, joinRoom]);
 
 	const handleEndInterview = async () => {
-		if (!room) return;
+		if (!room || isEnding) return;
+		setIsEnding(true);
 		try {
-			endRoom(room.id);
+			await endRoom(room.id);
 
 			// Clean up all WebSocket connections
 			webRTC.cleanup();
@@ -197,20 +201,45 @@ function RoomComponent() {
 			await navigate({ to: "/" });
 		} catch (error) {
 			console.error("Failed to end interview:", error);
+			show("update", "error", {
+				title: "Could not end the interview",
+				message: "The room is still active. Please try again.",
+				duration: 4000,
+			});
+			setIsEnding(false);
 		}
 	};
 
 	useEffect(() => {
-		if (
-			!isAuthenticated &&
-			localStorage.getItem("lastVisitedRoom") === roomId
-		) {
-			// If this is the last visited room and we're not authenticated yet,
-			// don't initialize until authentication is complete
-			return;
-		}
+		if (isLoadingAuth) return;
 		initializeRoom().then((r) => console.debug("Room initialized:", r));
-	}, [initializeRoom, isAuthenticated, roomId]);
+	}, [initializeRoom, isLoadingAuth, roomId]);
+
+	useEffect(() => {
+		const next = roomState.room;
+		if (!next) return;
+		setRoom((current) => {
+			if (!current || current.isActive === next.isActive) return current;
+			return { ...current, isActive: next.isActive };
+		});
+	}, [roomState.room]);
+
+	useEffect(() => {
+		if (!room?.isActive) return;
+		const status = (roomState.error as { status?: number } | null)?.status;
+		if (status === 401 || status === 404) {
+			setRoom((current) => (current ? { ...current, isActive: false } : current));
+		}
+	}, [roomState.error, room?.isActive]);
+
+	useEffect(() => {
+		document.title = room
+			? `${room.candidateName} · CodePair`
+			: "CodePair — Collaborative Interview Platform";
+		return () => {
+			document.title = "CodePair — Collaborative Interview Platform";
+		};
+	}, [room]);
 
 	useEffect(() => {
 		const handleResize = () => {
@@ -259,16 +288,19 @@ function RoomComponent() {
 			isLoading={isLoading}
 			isError={!!error}
 			error={error ?? undefined}
+			onRetry={() => {
+				void initializeRoom();
+			}}
 		>
-			<div className="min-h-screen bg-[#161616] text-[#f4f4f4]">
-				<div className="h-screen flex flex-col md:flex-row">
+			<div className="min-h-screen bg-[#161616] text-[#f4f4f4] md:h-screen md:overflow-hidden">
+				<div className="flex min-h-screen flex-col md:h-screen md:flex-row">
 					{/* Left Column - Video and TabView */}
-					<div className="w-80 md:h-screen bg-[#262626] border-r border-[#393939] flex flex-col">
+					<div className="w-full bg-[#262626] border-b border-[#393939] md:flex md:h-screen md:w-80 md:flex-col md:border-b-0 md:border-r">
 						<div className="p-4 border-b border-[#393939]">
 							<div className="space-y-2 w-full">
 								<div className="flex items-center justify-between">
-									<h1 className="text-sm font-medium text-[#f4f4f4]">
-										Room: {roomId}
+									<h1 className="min-w-0 truncate pr-2 text-sm font-medium text-[#f4f4f4]">
+										Interview with {room?.candidateName ?? "candidate"}
 									</h1>
 
 									<div className="flex items-center gap-2">
@@ -289,12 +321,12 @@ function RoomComponent() {
 
 								{room && (
 									<p className="text-xs text-[#8d8d8d]">
-										Candidate: {room.candidateName}
+										Room {roomId.slice(0, 8)}
 									</p>
 								)}
 							</div>
 						</div>
-						<div className="flex flex-col flex-1 overflow-hidden">
+						<div className="flex flex-col md:flex-1 md:overflow-hidden">
 							{/* Video Section */}
 							<div className="p-4 space-y-4">
 								<div className="space-y-2">
@@ -323,6 +355,8 @@ function RoomComponent() {
 									<button
 										type="button"
 										onClick={handleToggleWebcam}
+										aria-label={isWebcamOn ? "Turn camera off" : "Turn camera on"}
+										aria-pressed={isWebcamOn}
 										className={` p-2.5 rounded-full ${isWebcamOn ? "bg-[#393939] hover:bg-[#4d4d4d]" : "bg-[#da1e28] hover:bg-[#bc1a23]"} transition-colors focus:outline-none focus:ring-2 focus:ring-[#0f62fe] focus:ring-offset-2 focus:ring-offset-[#262626]`}
 									>
 										{isWebcamOn ? (
@@ -334,6 +368,8 @@ function RoomComponent() {
 									<button
 										type="button"
 										onClick={handleToggleMicrophone}
+										aria-label={isMicrophoneOn ? "Mute microphone" : "Unmute microphone"}
+										aria-pressed={isMicrophoneOn}
 										className={` p-2.5 rounded-full ${isMicrophoneOn ? "bg-[#393939] hover:bg-[#4d4d4d]" : "bg-[#da1e28] hover:bg-[#bc1a23]"} transition-colors focus:outline-none focus:ring-2 focus:ring-[#0f62fe] focus:ring-offset-2 focus:ring-offset-[#262626]`}
 									>
 										{isMicrophoneOn ? <Mic size={18} /> : <MicOff size={18} />}
@@ -342,7 +378,7 @@ function RoomComponent() {
 							</div>
 
 							{/* Chat/Log Section */}
-							<div className="flex-1 px-4">
+							<div className="h-72 px-4 md:h-auto md:flex-1">
 								<TabView chatState={chatPeer} />
 							</div>
 						</div>
@@ -354,7 +390,8 @@ function RoomComponent() {
 								{showEndButton && (
 									<button
 										type="button"
-										onClick={handleEndInterview}
+										onClick={() => setConfirmEnd(true)}
+										disabled={isEnding}
 										className=" inline-flex items-center h-[32px] px-4 text-xs font-medium bg-[#da1e28] text-white border border-transparent hover:bg-[#bc1a23] transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#fa4d56] focus:ring-offset-[#262626] disabled:opacity-50 disabled:cursor-not-allowed"
 									>
 										End Interview
@@ -372,7 +409,7 @@ function RoomComponent() {
 						{/* Writing Space */}
 						<div
 							style={{ width: isMobile ? "100%" : `${100 - editorWidth}%` }}
-							className={`relative min-w-[30%] ${isMobile ? "h-1/2" : "h-full"} border-b md:border-b-0 md:border-r border-[#393939] bg-[#161616]`}
+							className={`relative min-w-0 md:min-w-[30%] ${isMobile ? "h-64" : "h-full"} border-b md:border-b-0 md:border-r border-[#393939] bg-[#161616]`}
 						>
 							<WriteSpace notesState={notesPeer} />
 							{/* Resizer */}
@@ -389,9 +426,8 @@ function RoomComponent() {
 						<div
 							style={{
 								width: isMobile ? "100%" : `${editorWidth}%`,
-								height: isMobile ? "50%" : "100%",
 							}}
-							className="flex flex-col min-w-[30%] bg-[#161616]"
+							className={`flex flex-col min-w-0 md:min-w-[30%] bg-[#161616] ${isMobile ? "h-[60vh]" : "h-full"}`}
 						>
 							<div className="flex items-center justify-between p-4 border-b border-[#393939]">
 								<h2 className="text-sm font-medium text-[#f4f4f4]">
@@ -438,6 +474,29 @@ function RoomComponent() {
 					</div>
 				</div>
 			</div>
+
+			<ConfirmationModal
+				isOpen={confirmEnd}
+				title="End Interview"
+				message={
+					<div className="space-y-2">
+						<p>End this interview for both participants?</p>
+						<p className="text-sm text-[#8d8d8d]">
+							The room will close, camera and microphone streams will stop, and
+							the candidate will see the session-ended screen.
+						</p>
+					</div>
+				}
+				confirmLabel="End interview"
+				cancelLabel="Cancel"
+				variant="danger"
+				isProcessing={isEnding}
+				onConfirm={() => {
+					setConfirmEnd(false);
+					void handleEndInterview();
+				}}
+				onCancel={() => setConfirmEnd(false)}
+			/>
 		</RoomLayout>
 	);
 }

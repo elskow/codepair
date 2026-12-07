@@ -10,7 +10,6 @@ export function useRooms() {
 	const roomsQuery = useQuery({
 		queryKey: ["rooms"],
 		queryFn: () => apiClient.get<Room[]>("/rooms"),
-		initialData: [] as Room[],
 		enabled: isAuthenticated,
 		retry: 3,
 		refetchOnMount: true,
@@ -48,7 +47,9 @@ export function useRooms() {
 
 	const joinRoomMutation = useMutation<JoinRoomResponse, Error, string>({
 		mutationFn: (token: string) =>
-			apiClient.get<JoinRoomResponse>(`/rooms/join?token=${token}`),
+			apiClient.get<JoinRoomResponse>(
+				`/rooms/join?token=${encodeURIComponent(token)}`,
+			),
 	});
 
 	const deleteRoomMutation = useMutation({
@@ -66,7 +67,7 @@ export function useRooms() {
 		updateRoomSettings: updateRoomSettingsMutation.mutate,
 		deleteRoom: deleteRoomMutation.mutateAsync,
 		joinRoom: joinRoomMutation.mutateAsync,
-		endRoom: endRoomMutation.mutate,
+		endRoom: endRoomMutation.mutateAsync,
 		refetchRooms: () => queryClient.invalidateQueries({ queryKey: ["rooms"] }),
 	};
 }

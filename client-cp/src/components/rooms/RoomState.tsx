@@ -5,9 +5,10 @@ interface RoomStateProps {
 	type: "invalid" | "ended" | "error";
 	title: string;
 	message: string;
+	onRetry?: () => void;
 }
 
-export function RoomState({ type, title, message }: RoomStateProps) {
+export function RoomState({ type, title, message, onRetry }: RoomStateProps) {
 	const navigate = useNavigate();
 
 	const getIconStyles = (type: RoomStateProps["type"]) => {
@@ -53,7 +54,20 @@ export function RoomState({ type, title, message }: RoomStateProps) {
 				</div>
 
 				{/* Footer */}
-				<div className="flex justify-end px-4 py-4 border-t border-[#393939] bg-[#262626]">
+				<div className="flex items-center justify-end gap-2 px-4 py-4 border-t border-[#393939] bg-[#262626]">
+					{onRetry ? (
+						<button
+							type="button"
+							onClick={onRetry}
+							className="inline-flex items-center h-[32px] px-4 text-xs font-medium
+                     bg-transparent text-[#f4f4f4] border border-[#525252]
+                     hover:bg-[#353535] active:bg-[#4c4c4c]
+                     focus:outline-none focus:ring-2 focus:ring-[#0f62fe] focus:ring-offset-2 focus:ring-offset-[#262626]
+                     transition-colors"
+						>
+							Try again
+						</button>
+					) : null}
 					<button
 						type="button"
 						onClick={() => navigate({ to: "/" })}

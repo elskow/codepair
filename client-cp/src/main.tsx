@@ -5,7 +5,14 @@ import { routeTree } from "./routeTree.gen";
 import { ToastProvider } from "./context/ToastContext.tsx";
 
 const router = createRouter({ routeTree });
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+	defaultOptions: {
+		queries: {
+			staleTime: 1000 * 60 * 5,
+			retry: 1,
+		},
+	},
+});
 
 declare module "@tanstack/react-router" {
 	interface Register {

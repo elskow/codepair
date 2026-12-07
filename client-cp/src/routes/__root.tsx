@@ -1,7 +1,7 @@
 import { createRootRoute, Outlet, redirect } from "@tanstack/react-router";
 import React, { Suspense } from "react";
 import "../app.css";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { RouteError, RouteNotFound } from "../components/layout/RouteFallback";
 
 const TanStackRouterDevtools =
 	process.env.NODE_ENV === "production"
@@ -12,24 +12,19 @@ const TanStackRouterDevtools =
 				})),
 			);
 
-const queryClient = new QueryClient({
-	defaultOptions: {
-		queries: {
-			staleTime: 1000 * 60 * 5,
-			retry: 1,
-		},
-	},
-});
-
 export const Route = createRootRoute({
 	component: () => (
-		<QueryClientProvider client={queryClient}>
+		<>
 			<Outlet />
 			<Suspense>
 				<TanStackRouterDevtools />
 			</Suspense>
-		</QueryClientProvider>
+		</>
 	),
+	errorComponent: ({ error, reset }) => (
+		<RouteError error={error} reset={reset} />
+	),
+	notFoundComponent: RouteNotFound,
 	beforeLoad: ({ location }) => {
 		// Redirect /logout to login page and clear token
 		if (location.pathname === "/logout") {

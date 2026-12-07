@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import type React from "react";
 import { useState } from "react";
+import { BrandMark } from "../components/layout/BrandMark.tsx";
 import { useToast } from "../context/ToastContext.tsx";
 import { useAuth } from "../hooks/useAuth";
 
@@ -37,9 +38,12 @@ function LoginPage() {
 		<div className="min-h-screen bg-[#161616] flex flex-col items-center justify-center p-4">
 			<div className="w-full max-w-[400px]">
 				<div className="mb-8">
-					<h1 className="text-[#f4f4f4] text-[2rem] leading-tight font-light">
-						CodePair
-					</h1>
+					<div className="mb-4 flex items-center gap-3">
+						<BrandMark size={32} />
+						<h1 className="text-[#f4f4f4] text-[2rem] leading-tight font-light">
+							CodePair
+						</h1>
+					</div>
 					<p className="text-[#c6c6c6] text-base mt-1">
 						Collaborative Interview Platform
 					</p>

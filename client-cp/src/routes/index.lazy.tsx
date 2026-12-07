@@ -75,7 +75,7 @@ function Index() {
 					message: `Interview room for ${candidateName} has been created`,
 					duration: 3000,
 				});
-			} catch (error) {
+			} catch {
 				show("create", "error", {
 					title: "Creation failed",
 					message: "Failed to create the room. Please try again.",
@@ -94,7 +94,7 @@ function Index() {
 				message: "Interview room link has been copied to clipboard",
 				duration: 2000,
 			});
-		} catch (error) {
+		} catch {
 			show("copy", "error", {
 				title: "Copy failed",
 				message: "Could not copy the room link to clipboard",
@@ -117,7 +117,7 @@ function Index() {
 				message: "Room settings have been successfully updated",
 				duration: 3000,
 			});
-		} catch (error) {
+		} catch {
 			show("update", "error", {
 				title: "Update failed",
 				message: "Failed to update room settings. Please try again.",

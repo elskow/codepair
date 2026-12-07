@@ -31,19 +31,7 @@ func main() {
 }
 `
 
-const demoNotes = `## Demo interview
-
-**Candidate:** Demo Candidate
-
-### Agenda
-- Warm-up: Two Sum
-- Go concurrency: worker pool
-- React: controlled inputs
-
-### Notes
-- Ask for trade-offs before code.
-- Check tests and error handling.
-`
+const demoNotes = `<h2>Demo interview</h2><p><strong>Candidate:</strong> Demo Candidate</p><h3>Agenda</h3><ul><li>Warm-up: Two Sum</li><li>Go concurrency: worker pool</li><li>React: controlled inputs</li></ul><h3>Notes</h3><ul><li>Ask for trade-offs before code.</li><li>Check tests and error handling.</li></ul>`
 
 func (s *Server) HandleEditorWS(c *websocket.Conn) {
 	defer c.Close()

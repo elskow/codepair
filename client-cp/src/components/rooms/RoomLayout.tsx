@@ -8,6 +8,7 @@ interface RoomLayoutProps {
 	isLoading: boolean;
 	isError: boolean;
 	error?: Error;
+	onRetry?: () => void;
 	children: ReactNode;
 }
 
@@ -16,6 +17,7 @@ export function RoomLayout({
 	isLoading,
 	isError,
 	error,
+	onRetry,
 	children,
 }: RoomLayoutProps) {
 	useEffect(() => {
@@ -55,6 +57,7 @@ export function RoomLayout({
 					error?.message ||
 					"An error occurred while trying to access this room."
 				}
+				onRetry={onRetry}
 			/>
 		);
 	}
