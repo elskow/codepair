@@ -20,6 +20,7 @@
         image = "ghcr.io/elskow/codepair-server:main";
         port = 8080;
         health = "tcp";
+        health_path = "/health";
         mem = "128MiB";
         links = [ "db" ];
         secrets = true;
@@ -41,6 +42,7 @@
         image = "ghcr.io/elskow/codepair-server:main";
         port = 8081;
         health = "tcp";
+        health_path = "/health";
         mem = "128MiB";
         links = [ "core" ];
         secrets = true;
@@ -54,7 +56,7 @@
       db = {
         kind = "service";
         profile = "generic";
-        image = "postgres:16-alpine";
+        image = "docker.io/library/postgres:16-alpine";
         port = 5432;
         health = "tcp";
         mem = "256MiB";
