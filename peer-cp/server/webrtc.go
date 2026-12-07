@@ -15,15 +15,17 @@ import (
 
 // WebRTCClient represents a client connected for video chat
 type WebRTCClient struct {
-	conn        *websocket.Conn
-	pc          *webrtc.PeerConnection
-	videoSender *webrtc.RTPSender
-	audioSender *webrtc.RTPSender
-	writeMutex  sync.Mutex
-	candidates  []webrtc.ICECandidateInit
-	ctx         context.Context
-	cancel      context.CancelFunc
-	roomID      string
+	conn           *websocket.Conn
+	pc             *webrtc.PeerConnection
+	videoSender    *webrtc.RTPSender
+	audioSender    *webrtc.RTPSender
+	writeMutex     sync.Mutex
+	candidates     []webrtc.ICECandidateInit
+	ctx            context.Context
+	cancel         context.CancelFunc
+	roomID         string
+	keyframeSource *webrtc.PeerConnection
+	keyframeSSRC   uint32
 }
 
 func (s *Server) createPeerConnection(iceServers []webrtc.ICEServer) (*webrtc.PeerConnection, *webrtc.RTPSender, *webrtc.RTPSender, error) {
@@ -121,27 +123,18 @@ func (s *Server) requestKeyframeWhenConnected(client *WebRTCClient) {
 	for time.Now().Before(deadline) {
 		if client.pc.ConnectionState() == webrtc.PeerConnectionStateConnected {
 			time.Sleep(500 * time.Millisecond)
-			s.requestVideoKeyframe(client.roomID)
+			s.requestVideoKeyframe(client)
 			return
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
 }
 
-func (s *Server) requestVideoKeyframe(roomID string) {
-	s.roomsMutex.RLock()
-	room, exists := s.rooms[roomID]
-	var source *webrtc.PeerConnection
-	var ssrc uint32
-	if exists {
-		source = room.videoSource
-		ssrc = room.videoSSRC
-	}
-	s.roomsMutex.RUnlock()
-	if source == nil || ssrc == 0 {
+func (s *Server) requestVideoKeyframe(client *WebRTCClient) {
+	if client.keyframeSource == nil || client.keyframeSSRC == 0 {
 		return
 	}
-	if err := source.WriteRTCP([]rtcp.Packet{&rtcp.PictureLossIndication{MediaSSRC: ssrc}}); err != nil {
+	if err := client.keyframeSource.WriteRTCP([]rtcp.Packet{&rtcp.PictureLossIndication{MediaSSRC: client.keyframeSSRC}}); err != nil {
 		s.logger.Error("Failed to request video keyframe", zap.Error(err))
 	}
 }

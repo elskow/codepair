@@ -152,6 +152,8 @@ func (s *Server) HandleVideoChatWS(c *websocket.Conn) {
 		if err := videoSender.ReplaceTrack(localRoom.videoTrack); err != nil {
 			logger.Error("Failed to attach existing video track", zap.Error(err))
 		}
+		client.keyframeSource = localRoom.videoSource
+		client.keyframeSSRC = localRoom.videoSSRC
 	}
 	if localRoom.audioTrack != nil {
 		if err := audioSender.ReplaceTrack(localRoom.audioTrack); err != nil {
