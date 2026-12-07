@@ -18,7 +18,7 @@
         kind = "service";
         profile = "go";
         image = "ghcr.io/elskow/codepair-server:main";
-        port = 8080;
+        port = 9000;
         health = "tcp";
         health_path = "/health";
         mem = "128MiB";
@@ -40,7 +40,7 @@
         kind = "service";
         profile = "go";
         image = "ghcr.io/elskow/codepair-server:main";
-        port = 8081;
+        port = 9001;
         health = "tcp";
         health_path = "/health";
         mem = "128MiB";
