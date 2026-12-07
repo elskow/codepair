@@ -125,6 +125,7 @@ func (s *Server) HandleVideoChatWS(c *websocket.Conn) {
 		candidates: make([]webrtc.ICECandidateInit, 0),
 		ctx:        ctx,
 		cancel:     cancel,
+		roomID:     roomID,
 	}
 	defer cancel()
 
@@ -208,6 +209,8 @@ func (s *Server) HandleVideoChatWS(c *websocket.Conn) {
 				room.audioTrack = localTrack
 			} else {
 				room.videoTrack = localTrack
+				room.videoSource = client.pc
+				room.videoSSRC = uint32(track.SSRC())
 			}
 			for _, otherClient := range room.webrtcClients {
 				if otherClient.conn == c {

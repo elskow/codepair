@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"sync"
+	"time"
 
 	"github.com/gofiber/websocket/v2"
+	"github.com/pion/rtcp"
 	"github.com/pion/webrtc/v4"
 	"go.uber.org/zap"
 )
@@ -21,6 +23,7 @@ type WebRTCClient struct {
 	candidates  []webrtc.ICECandidateInit
 	ctx         context.Context
 	cancel      context.CancelFunc
+	roomID      string
 }
 
 func (s *Server) createPeerConnection(iceServers []webrtc.ICEServer) (*webrtc.PeerConnection, *webrtc.RTPSender, *webrtc.RTPSender, error) {
@@ -106,9 +109,41 @@ func (s *Server) handleSDP(ctx context.Context, client *WebRTCClient, sdp map[st
 			logger.Error("Failed to send answer", zap.Error(err))
 			return fmt.Errorf("failed to send answer: %w", err)
 		}
+
+		go s.requestKeyframeWhenConnected(client)
 	}
 
 	return nil
+}
+
+func (s *Server) requestKeyframeWhenConnected(client *WebRTCClient) {
+	deadline := time.Now().Add(15 * time.Second)
+	for time.Now().Before(deadline) {
+		if client.pc.ConnectionState() == webrtc.PeerConnectionStateConnected {
+			time.Sleep(500 * time.Millisecond)
+			s.requestVideoKeyframe(client.roomID)
+			return
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+}
+
+func (s *Server) requestVideoKeyframe(roomID string) {
+	s.roomsMutex.RLock()
+	room, exists := s.rooms[roomID]
+	var source *webrtc.PeerConnection
+	var ssrc uint32
+	if exists {
+		source = room.videoSource
+		ssrc = room.videoSSRC
+	}
+	s.roomsMutex.RUnlock()
+	if source == nil || ssrc == 0 {
+		return
+	}
+	if err := source.WriteRTCP([]rtcp.Packet{&rtcp.PictureLossIndication{MediaSSRC: ssrc}}); err != nil {
+		s.logger.Error("Failed to request video keyframe", zap.Error(err))
+	}
 }
 
 func (s *Server) handleICECandidate(ctx context.Context, client *WebRTCClient, candidate map[string]interface{}) error {

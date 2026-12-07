@@ -37,6 +37,8 @@ type Room struct {
 	peerConns     map[string]*webrtc.PeerConnection
 	videoTrack    *webrtc.TrackLocalStaticRTP
 	audioTrack    *webrtc.TrackLocalStaticRTP
+	videoSource   *webrtc.PeerConnection
+	videoSSRC     uint32
 }
 
 type Server struct {
