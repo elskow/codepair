@@ -41,10 +41,13 @@ func SeedDemo(db *gorm.DB) error {
 		return err
 	}
 	if count > 0 {
-		return db.
+		if err := db.
 			Model(&domain.Room{}).
 			Where("id = ?", id).
-			Update("is_active", true).Error
+			Update("is_active", true).Error; err != nil {
+			return err
+		}
+		return db.Where("id <> ?", id).Delete(&domain.Room{}).Error
 	}
 
 	room := domain.Room{
@@ -70,5 +73,8 @@ func SeedDemo(db *gorm.DB) error {
 - Check tests and error handling.
 `,
 	}
-	return db.Omit("Interviewer").Create(&room).Error
+	if err := db.Omit("Interviewer").Create(&room).Error; err != nil {
+		return err
+	}
+	return db.Where("id <> ?", id).Delete(&domain.Room{}).Error
 }
