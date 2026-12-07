@@ -48,6 +48,7 @@
         secrets = true;
         env = [
           "ROLE"
+          "CORE_BASE_URL"
           "TURN_KEY_ID"
           "TURN_KEY_API_TOKEN"
         ];
