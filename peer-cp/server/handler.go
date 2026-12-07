@@ -147,6 +147,16 @@ func (s *Server) HandleVideoChatWS(c *websocket.Conn) {
 	clientID := c.Query("clientId")
 	localRoom.peerConns[clientID] = pc
 	localRoom.webrtcClients[c] = client
+	if localRoom.videoTrack != nil {
+		if err := videoSender.ReplaceTrack(localRoom.videoTrack); err != nil {
+			logger.Error("Failed to attach existing video track", zap.Error(err))
+		}
+	}
+	if localRoom.audioTrack != nil {
+		if err := audioSender.ReplaceTrack(localRoom.audioTrack); err != nil {
+			logger.Error("Failed to attach existing audio track", zap.Error(err))
+		}
+	}
 	s.roomsMutex.Unlock()
 
 	client.writeMutex.Lock()
@@ -192,10 +202,13 @@ func (s *Server) HandleVideoChatWS(c *websocket.Conn) {
 			return
 		}
 
-		// Replace the existing sender track on every other peer so media flows
-		// without a renegotiation round trip.
-		s.roomsMutex.RLock()
+		s.roomsMutex.Lock()
 		if room, exists := s.rooms[roomID]; exists {
+			if track.Kind() == webrtc.RTPCodecTypeAudio {
+				room.audioTrack = localTrack
+			} else {
+				room.videoTrack = localTrack
+			}
 			for _, otherClient := range room.webrtcClients {
 				if otherClient.conn == c {
 					continue
@@ -212,7 +225,7 @@ func (s *Server) HandleVideoChatWS(c *websocket.Conn) {
 				}
 			}
 		}
-		s.roomsMutex.RUnlock()
+		s.roomsMutex.Unlock()
 
 		// Read incoming track data and forward it
 		go func(ctx context.Context) {
