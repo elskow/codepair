@@ -6,7 +6,8 @@ import type {
 	WebRTCMessage,
 } from "../types/webrtc";
 
-const STUN_SERVER_URL = "stun:stun.l.google.com:19302";
+const ICE_TRANSPORT_POLICY =
+	(import.meta.env.VITE_ICE_POLICY as RTCIceTransportPolicy) || "all";
 const RECONNECT_DELAY = 2000;
 const MAX_RECONNECT_ATTEMPTS = 3;
 
@@ -102,13 +103,15 @@ const useWebRTC = (
 	}, [updateConnectionState]);
 
 	const setupPeerConnection = useCallback(
-		async (stream?: MediaStream) => {
+		async (iceServers: RTCIceServer[], stream?: MediaStream) => {
+			if (peerConnection.current) return;
 			try {
 				const mediaStream = stream || (await initializeMediaStream());
 				if (!mediaStream) return;
 
 				peerConnection.current = new RTCPeerConnection({
-					iceServers: [{ urls: STUN_SERVER_URL }],
+					iceServers,
+					iceTransportPolicy: ICE_TRANSPORT_POLICY,
 				});
 
 				mediaStream.getTracks().forEach((track) => {
@@ -231,7 +234,12 @@ const useWebRTC = (
 			try {
 				const message = JSON.parse(event.data) as WebRTCMessage;
 
-				if (message.type === "offer" || message.type === "answer") {
+				if (message.type === "ice_servers") {
+					await setupPeerConnection(
+						message.iceServers,
+						localStreamRef.current ?? undefined,
+					);
+				} else if (message.type === "offer" || message.type === "answer") {
 					await handleSDP({
 						type: message.type,
 						sdp: (message as SDPMessage).sdp,
@@ -243,11 +251,13 @@ const useWebRTC = (
 				console.error("Error processing WebSocket message:", error);
 			}
 		},
-		[handleSDP, handleICECandidate],
+		[handleSDP, handleICECandidate, setupPeerConnection],
 	);
 
 	const connectWebSocket = useCallback(() => {
-		if (!isComponentMounted.current || isConnecting.current || !token) return;
+		if (!isComponentMounted.current || isConnecting.current || !token) {
+			return;
+		}
 		if (reconnectAttempts.current >= MAX_RECONNECT_ATTEMPTS) return;
 		if (ws.current?.readyState === WebSocket.OPEN) return;
 
@@ -270,12 +280,13 @@ const useWebRTC = (
 					updateConnectionState("WebSocket Connected");
 					reconnectAttempts.current = 0;
 					isConnecting.current = false;
-					setupPeerConnection().catch(console.error);
 				}
 			};
 
 			socket.onclose = (event) => {
 				if (isComponentMounted.current) {
+					peerConnection.current?.close();
+					peerConnection.current = null;
 					updateConnectionState("WebSocket Disconnected");
 					isConnecting.current = false;
 
@@ -312,7 +323,6 @@ const useWebRTC = (
 	}, [
 		roomId,
 		handleMessage,
-		setupPeerConnection,
 		updateConnectionState,
 		url,
 		token,
@@ -372,7 +382,7 @@ const useWebRTC = (
 			}
 		};
 
-		initialize();
+		initialize().catch(console.error);
 
 		return () => {
 			isInitialized = false;

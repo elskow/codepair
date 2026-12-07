@@ -128,12 +128,15 @@ func (s *Server) HandleVideoChatWS(c *websocket.Conn) {
 	}
 	defer cancel()
 
-	pc, err := s.createPeerConnection()
+	iceServers := s.ice.Servers(ctx)
+	pc, videoSender, audioSender, err := s.createPeerConnection(iceServers)
 	if err != nil {
 		logger.Error("Failed to create peer connection", zap.Error(err))
 		return
 	}
 	client.pc = pc
+	client.videoSender = videoSender
+	client.audioSender = audioSender
 
 	s.roomsMutex.Lock()
 	localRoom, exists := s.rooms[roomID]
@@ -145,6 +148,15 @@ func (s *Server) HandleVideoChatWS(c *websocket.Conn) {
 	localRoom.peerConns[clientID] = pc
 	localRoom.webrtcClients[c] = client
 	s.roomsMutex.Unlock()
+
+	client.writeMutex.Lock()
+	if err := c.WriteJSON(map[string]interface{}{
+		"type":       "ice_servers",
+		"iceServers": iceServers,
+	}); err != nil {
+		logger.Error("Failed to send ICE servers", zap.Error(err))
+	}
+	client.writeMutex.Unlock()
 
 	// Setup ICE handling
 	pc.OnICECandidate(func(ice *webrtc.ICECandidate) {
@@ -180,30 +192,23 @@ func (s *Server) HandleVideoChatWS(c *websocket.Conn) {
 			return
 		}
 
-		// Add the local track to all other peers
+		// Replace the existing sender track on every other peer so media flows
+		// without a renegotiation round trip.
 		s.roomsMutex.RLock()
 		if room, exists := s.rooms[roomID]; exists {
 			for _, otherClient := range room.webrtcClients {
-				if otherClient.conn != c {
-					sender, err := otherClient.pc.AddTrack(localTrack)
-					if err != nil {
-						s.logger.Error("Failed to add track to peer", zap.Error(err))
-						continue
-					}
-
-					go func(ctx context.Context) {
-						rtcpBuf := make([]byte, 1500)
-						for {
-							select {
-							case <-ctx.Done():
-								return
-							default:
-								if _, _, rtcpErr := sender.Read(rtcpBuf); rtcpErr != nil {
-									return
-								}
-							}
-						}
-					}(client.ctx)
+				if otherClient.conn == c {
+					continue
+				}
+				sender := otherClient.videoSender
+				if track.Kind() == webrtc.RTPCodecTypeAudio {
+					sender = otherClient.audioSender
+				}
+				if sender == nil {
+					continue
+				}
+				if err := sender.ReplaceTrack(localTrack); err != nil {
+					s.logger.Error("Failed to replace track on peer", zap.Error(err))
 				}
 			}
 		}
@@ -257,7 +262,8 @@ func (s *Server) HandleVideoChatWS(c *websocket.Conn) {
 		}
 
 		// Handle SDP first
-		if sdp, ok := signal["sdp"].(map[string]interface{}); ok {
+		if rawSDP, ok := signal["sdp"]; ok {
+			sdp := map[string]interface{}{"type": signal["type"], "sdp": rawSDP}
 			if err := s.handleSDP(ctx, client, sdp); err != nil {
 				logger.Error("Failed to handle SDP", zap.Error(err))
 				continue
@@ -276,8 +282,6 @@ func (s *Server) HandleVideoChatWS(c *websocket.Conn) {
 			}
 		}
 
-		// Broadcast to other clients in room
-		s.broadcastToRoom(roomID, c, msg)
 	}
 
 	// Cleanup

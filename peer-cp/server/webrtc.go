@@ -13,47 +13,50 @@ import (
 
 // WebRTCClient represents a client connected for video chat
 type WebRTCClient struct {
-	conn       *websocket.Conn
-	pc         *webrtc.PeerConnection
-	writeMutex sync.Mutex
-	candidates []webrtc.ICECandidateInit
-	ctx        context.Context
-	cancel     context.CancelFunc
+	conn        *websocket.Conn
+	pc          *webrtc.PeerConnection
+	videoSender *webrtc.RTPSender
+	audioSender *webrtc.RTPSender
+	writeMutex  sync.Mutex
+	candidates  []webrtc.ICECandidateInit
+	ctx         context.Context
+	cancel      context.CancelFunc
 }
 
-func (s *Server) createPeerConnection() (*webrtc.PeerConnection, error) {
+func (s *Server) createPeerConnection(iceServers []webrtc.ICEServer) (*webrtc.PeerConnection, *webrtc.RTPSender, *webrtc.RTPSender, error) {
 	config := webrtc.Configuration{
-		ICEServers: []webrtc.ICEServer{
-			{
-				URLs: []string{s.config.Server.StunServerURL},
-			},
-		},
+		ICEServers: iceServers,
+	}
+	if s.config.Server.ICETransportPolicy == "relay" {
+		config.ICETransportPolicy = webrtc.ICETransportPolicyRelay
 	}
 
 	m := &webrtc.MediaEngine{}
 	if err := m.RegisterDefaultCodecs(); err != nil {
-		return nil, fmt.Errorf("failed to register default codecs: %w", err)
+		return nil, nil, nil, fmt.Errorf("failed to register default codecs: %w", err)
 	}
 
 	api := webrtc.NewAPI(webrtc.WithMediaEngine(m))
 	pc, err := api.NewPeerConnection(config)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create peer connection: %w", err)
+		return nil, nil, nil, fmt.Errorf("failed to create peer connection: %w", err)
 	}
 
-	if _, err := pc.AddTransceiverFromKind(webrtc.RTPCodecTypeVideo, webrtc.RTPTransceiverInit{
+	videoTransceiver, err := pc.AddTransceiverFromKind(webrtc.RTPCodecTypeVideo, webrtc.RTPTransceiverInit{
 		Direction: webrtc.RTPTransceiverDirectionSendrecv,
-	}); err != nil {
-		return nil, fmt.Errorf("failed to add video transceiver: %w", err)
+	})
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("failed to add video transceiver: %w", err)
 	}
 
-	if _, err := pc.AddTransceiverFromKind(webrtc.RTPCodecTypeAudio, webrtc.RTPTransceiverInit{
+	audioTransceiver, err := pc.AddTransceiverFromKind(webrtc.RTPCodecTypeAudio, webrtc.RTPTransceiverInit{
 		Direction: webrtc.RTPTransceiverDirectionSendrecv,
-	}); err != nil {
-		return nil, fmt.Errorf("failed to add audio transceiver: %w", err)
+	})
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("failed to add audio transceiver: %w", err)
 	}
 
-	return pc, nil
+	return pc, videoTransceiver.Sender(), audioTransceiver.Sender(), nil
 }
 
 func (s *Server) handleSDP(ctx context.Context, client *WebRTCClient, sdp map[string]interface{}) error {
@@ -98,7 +101,7 @@ func (s *Server) handleSDP(ctx context.Context, client *WebRTCClient, sdp map[st
 		logger.Debug("Sending answer")
 		if err := client.conn.WriteJSON(map[string]interface{}{
 			"type": "answer",
-			"sdp":  answer,
+			"sdp":  answer.SDP,
 		}); err != nil {
 			logger.Error("Failed to send answer", zap.Error(err))
 			return fmt.Errorf("failed to send answer: %w", err)

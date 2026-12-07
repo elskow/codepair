@@ -1,4 +1,4 @@
-export type WebRTCMessageType = "offer" | "answer" | "ice_candidate";
+export type WebRTCMessageType = "offer" | "answer" | "ice_candidate" | "ice_servers";
 
 export interface BaseWebRTCMessage {
 	type: WebRTCMessageType;
@@ -15,7 +15,12 @@ export interface ICEMessage extends BaseWebRTCMessage {
 	candidate: RTCIceCandidateInit;
 }
 
-export type WebRTCMessage = SDPMessage | ICEMessage;
+export interface IceServersMessage extends BaseWebRTCMessage {
+	type: "ice_servers";
+	iceServers: RTCIceServer[];
+}
+
+export type WebRTCMessage = SDPMessage | ICEMessage | IceServersMessage;
 
 export interface EditorMessage {
 	type: "code" | "sync";

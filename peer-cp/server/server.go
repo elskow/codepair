@@ -44,6 +44,7 @@ type Server struct {
 	logger     *zap.Logger
 	config     config.Config
 	coreClient *client.CoreClient
+	ice        *iceProvider
 }
 
 func NewServer(app *fiber.App, logger *zap.Logger, config config.Config) *Server {
@@ -54,6 +55,7 @@ func NewServer(app *fiber.App, logger *zap.Logger, config config.Config) *Server
 		config:     config,
 		coreClient: client.NewCoreClient(config.Core.BaseURL),
 	}
+	server.ice = newICEProvider(config, logger)
 
 	go server.cleanupInactiveClients()
 	return server

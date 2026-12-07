@@ -50,6 +50,10 @@ func main() {
 		Logger: logger,
 	}))
 
+	app.Get("/health", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok"})
+	})
+
 	srv := server.NewServer(app, logger, cfg)
 
 	app.Get("/editor/:roomId", websocket.New(srv.HandleEditorWS))

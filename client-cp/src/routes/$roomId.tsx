@@ -8,6 +8,7 @@ import { RoomLayout } from "../components/rooms/RoomLayout.tsx";
 import TabView from "../components/rooms/TabView.tsx";
 import VideoStream from "../components/rooms/VideoStream.tsx";
 import WriteSpace from "../components/rooms/WriteSpace.tsx";
+import { wsBase } from "../config/endpoints";
 import { SUPPORTED_LANGUAGES } from "../config/languages";
 import { useAuth } from "../hooks/useAuth";
 import { useChat } from "../hooks/useChat.ts";
@@ -22,8 +23,6 @@ export const Route = createFileRoute("/$roomId")({
 	component: RoomComponent,
 });
 
-const URL = import.meta.env.VITE_WS_URL || "http://localhost:8001/";
-
 function RoomComponent() {
 	const { roomId } = Route.useParams();
 	const [room, setRoom] = useState<RoomType | null>(null);
@@ -35,26 +34,26 @@ function RoomComponent() {
 	const [isCandidate, setIsCandidate] = useState(false);
 
 	const webRTC = useWebRTC(
-		room?.isActive ? `${URL}/videochat` : null,
+		room?.isActive ? `${wsBase}/videochat` : null,
 		roomId,
 		room?.isActive ? room.token : null,
 	);
 
 	const editorPeer = useEditorPeer(
-		room?.isActive ? `${URL}/editor` : null,
+		room?.isActive ? `${wsBase}/editor` : null,
 		roomId,
 		room?.isActive ? room.token : null,
 	);
 
 	const chatPeer = useChat(
-		room?.isActive ? `${URL}/chat` : null,
+		room?.isActive ? `${wsBase}/chat` : null,
 		roomId,
 		room?.isActive ? room.token : null,
 		user?.name || "Anonymous",
 	);
 
 	const notesPeer = useNotesPeer(
-		room?.isActive ? `${URL}/notes` : null,
+		room?.isActive ? `${wsBase}/notes` : null,
 		roomId,
 		room?.isActive ? room.token : null,
 	);

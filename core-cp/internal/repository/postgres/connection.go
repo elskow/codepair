@@ -3,6 +3,7 @@ package postgres
 import (
 	"fmt"
 	"log"
+	"os"
 	"time"
 
 	"github.com/elskow/codepair/core-cp/internal/domain"
@@ -52,15 +53,18 @@ func CreateInitialUser(db *gorm.DB) error {
 		return err
 	}
 
-	// If there are no users, create the initial user
-	if count == 0 {
-		hashedPassword, err := utils.HashPassword("admin123") // Set default password
+	email := os.Getenv("BOOTSTRAP_ADMIN_EMAIL")
+	password := os.Getenv("BOOTSTRAP_ADMIN_PASSWORD")
+
+	// If there are no users and bootstrap credentials are provided, create the initial user
+	if count == 0 && email != "" && password != "" {
+		hashedPassword, err := utils.HashPassword(password)
 		if err != nil {
 			return err
 		}
 
 		initialUser := &domain.User{
-			Email:    "admin@codepair.com",
+			Email:    email,
 			Password: hashedPassword,
 			Name:     "Admin Interviewer",
 			Role:     "lead",
