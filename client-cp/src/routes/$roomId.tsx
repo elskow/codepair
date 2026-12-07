@@ -453,6 +453,7 @@ function RoomComponent() {
 									options={{
 										automaticLayout: true,
 										minimap: { enabled: false },
+										renderValidationDecorations: "off",
 										scrollBeyondLastLine: false,
 										wordWrap: "on",
 										tabSize: 2,
