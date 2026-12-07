@@ -1,5 +1,5 @@
 {
-  outputs = {
+  outputs = { ... }: {
     platformd = {
     version = 1;
     apps = {
