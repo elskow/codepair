@@ -31,6 +31,20 @@ func main() {
 }
 `
 
+const demoNotes = `## Demo interview
+
+**Candidate:** Demo Candidate
+
+### Agenda
+- Warm-up: Two Sum
+- Go concurrency: worker pool
+- React: controlled inputs
+
+### Notes
+- Ask for trade-offs before code.
+- Check tests and error handling.
+`
+
 func (s *Server) HandleEditorWS(c *websocket.Conn) {
 	defer c.Close()
 
@@ -500,6 +514,9 @@ func (s *Server) HandleNotesWS(c *websocket.Conn) {
 	s.roomsMutex.Unlock()
 
 	localRoom.clientsMutex.Lock()
+	if s.config.Demo && localRoom.currentNotes == "" {
+		localRoom.currentNotes = demoNotes
+	}
 	localRoom.notesClients[c] = client
 	localRoom.clientsMutex.Unlock()
 
