@@ -1,5 +1,6 @@
 {
-  platformd = {
+  outputs = {
+    platformd = {
     version = 1;
     apps = {
       web = {
@@ -74,6 +75,8 @@
           "POSTGRES_DB"
         ];
       };
+    };
+  };
     };
   };
 }
