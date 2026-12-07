@@ -148,6 +148,7 @@ func (s *Server) HandleVideoChatWS(c *websocket.Conn) {
 	clientID := c.Query("clientId")
 	localRoom.peerConns[clientID] = pc
 	localRoom.webrtcClients[c] = client
+	go s.forwardPLI(client, videoSender)
 	if localRoom.videoTrack != nil {
 		if err := videoSender.ReplaceTrack(localRoom.videoTrack); err != nil {
 			logger.Error("Failed to attach existing video track", zap.Error(err))
@@ -227,6 +228,10 @@ func (s *Server) HandleVideoChatWS(c *websocket.Conn) {
 				}
 				if err := sender.ReplaceTrack(localTrack); err != nil {
 					s.logger.Error("Failed to replace track on peer", zap.Error(err))
+				}
+				if track.Kind() == webrtc.RTPCodecTypeVideo {
+					otherClient.keyframeSource = client.pc
+					otherClient.keyframeSSRC = uint32(track.SSRC())
 				}
 			}
 		}

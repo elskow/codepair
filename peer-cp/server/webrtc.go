@@ -130,11 +130,35 @@ func (s *Server) requestKeyframeWhenConnected(client *WebRTCClient) {
 	}
 }
 
+func (s *Server) forwardPLI(client *WebRTCClient, sender *webrtc.RTPSender) {
+	buf := make([]byte, 1500)
+	for {
+		n, _, err := sender.Read(buf)
+		if err != nil {
+			return
+		}
+		packets, err := rtcp.Unmarshal(buf[:n])
+		if err != nil {
+			continue
+		}
+		for _, packet := range packets {
+			switch packet.(type) {
+			case *rtcp.PictureLossIndication, *rtcp.FullIntraRequest:
+				s.requestVideoKeyframe(client)
+			}
+		}
+	}
+}
+
 func (s *Server) requestVideoKeyframe(client *WebRTCClient) {
-	if client.keyframeSource == nil || client.keyframeSSRC == 0 {
+	s.roomsMutex.RLock()
+	source := client.keyframeSource
+	ssrc := client.keyframeSSRC
+	s.roomsMutex.RUnlock()
+	if source == nil || ssrc == 0 {
 		return
 	}
-	if err := client.keyframeSource.WriteRTCP([]rtcp.Packet{&rtcp.PictureLossIndication{MediaSSRC: client.keyframeSSRC}}); err != nil {
+	if err := source.WriteRTCP([]rtcp.Packet{&rtcp.PictureLossIndication{MediaSSRC: ssrc}}); err != nil {
 		s.logger.Error("Failed to request video keyframe", zap.Error(err))
 	}
 }
