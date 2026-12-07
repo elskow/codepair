@@ -2,7 +2,6 @@ package postgres
 
 import (
 	"os"
-	"strings"
 
 	"github.com/elskow/codepair/core-cp/internal/domain"
 	"github.com/google/uuid"
@@ -10,18 +9,10 @@ import (
 	"gorm.io/gorm"
 )
 
-const (
-	demoRoomID    = "00000000-0000-4000-8000-000000000001"
-	demoRoomToken = "demo-room-token"
-)
+const demoRoomToken = "demo-room-token"
 
-func demoEnabled() bool {
-	value := strings.ToLower(strings.TrimSpace(os.Getenv("DEMO_MODE")))
-	return value == "1" || value == "true" || value == "yes"
-}
-
-func SeedDemo(db *gorm.DB) error {
-	if !demoEnabled() {
+func SeedDemo(db *gorm.DB, enabled bool) error {
+	if !enabled {
 		return nil
 	}
 
@@ -35,7 +26,7 @@ func SeedDemo(db *gorm.DB) error {
 		return nil
 	}
 
-	id := uuid.MustParse(demoRoomID)
+	id := uuid.MustParse(domain.DemoRoomID)
 	var count int64
 	if err := db.Model(&domain.Room{}).Where("id = ?", id).Count(&count).Error; err != nil {
 		return err

@@ -7,6 +7,8 @@ import (
 	"github.com/lib/pq"
 )
 
+const DemoRoomID = "00000000-0000-4000-8000-000000000001"
+
 type User struct {
 	ID        uuid.UUID `gorm:"type:uuid;primary_key;default:gen_random_uuid()"`
 	Email     string    `gorm:"unique;not null"`

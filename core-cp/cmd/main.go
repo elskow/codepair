@@ -96,6 +96,10 @@ func main() {
 		logger.Fatal("failed to connect to database", zap.Error(err))
 	}
 
+	if err := postgres.SeedDemo(db, cfg.Demo); err != nil {
+		logger.Fatal("failed to seed demo data", zap.Error(err))
+	}
+
 	// Initialize repositories and services
 	userRepo := postgres.NewUserRepository(db)
 	roomRepo := postgres.NewRoomRepository(db)
@@ -104,7 +108,7 @@ func main() {
 
 	// Initialize handlers
 	authHandler := handlers.NewAuthHandler(authService)
-	roomHandler := handlers.NewRoomHandler(roomService)
+	roomHandler := handlers.NewRoomHandler(roomService, cfg.Demo)
 
 	// Setup router
 	router := setupRouter(logger, authService, authHandler, roomHandler)

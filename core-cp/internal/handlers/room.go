@@ -11,10 +11,15 @@ import (
 
 type RoomHandler struct {
 	roomService domain.RoomService
+	demo        bool
 }
 
-func NewRoomHandler(roomService domain.RoomService) *RoomHandler {
-	return &RoomHandler{roomService: roomService}
+func NewRoomHandler(roomService domain.RoomService, demo bool) *RoomHandler {
+	return &RoomHandler{roomService: roomService, demo: demo}
+}
+
+func (h *RoomHandler) protectedDemoRoom(roomID uuid.UUID) bool {
+	return h.demo && roomID.String() == domain.DemoRoomID
 }
 
 func (h *RoomHandler) SearchRooms(c *gin.Context) {
@@ -176,6 +181,11 @@ func (h *RoomHandler) EndInterview(c *gin.Context) {
 		return
 	}
 
+	if h.protectedDemoRoom(roomID) {
+		c.Status(http.StatusOK)
+		return
+	}
+
 	interviewer := c.MustGet("user").(*domain.User)
 	if err := h.roomService.EndInterview(c.Request.Context(), roomID, interviewer.ID); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
@@ -194,6 +204,11 @@ func (h *RoomHandler) DeleteRoom(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"error": "invalid room ID",
 		})
+		return
+	}
+
+	if h.protectedDemoRoom(roomID) {
+		c.Status(http.StatusNoContent)
 		return
 	}
 

@@ -12,6 +12,7 @@ type Config struct {
 	Server   ServerConfig
 	Database DatabaseConfig
 	JWT      JWTConfig
+	Demo     bool
 }
 
 type ServerConfig struct {
@@ -96,6 +97,16 @@ func applyEnv(config *Config) {
 	override(&config.Database.SSLMode, os.Getenv("DATABASE_SSLMODE"))
 	override(&config.JWT.Secret, os.Getenv("JWT_SECRET"))
 	override(&config.JWT.RefreshSecret, os.Getenv("JWT_REFRESH_SECRET"))
+	config.Demo = truthy(os.Getenv("DEMO_MODE"))
+}
+
+func truthy(value string) bool {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "1", "true", "yes":
+		return true
+	default:
+		return false
+	}
 }
 
 func override(dst *string, value string) {
