@@ -35,18 +35,8 @@ function Index() {
 	} = useRooms();
 
 	useEffect(() => {
-		if (!isLoadingAuth) {
-			if (!isAuthenticated) {
-				navigate({ to: "/login" });
-			} else {
-				// Check for last visited room
-				const lastVisitedRoom = localStorage.getItem("lastVisitedRoom");
-				if (lastVisitedRoom) {
-					navigate({ to: `/${lastVisitedRoom}` });
-					// Optionally clear the stored room ID
-					// localStorage.removeItem('lastVisitedRoom');
-				}
-			}
+		if (!isLoadingAuth && !isAuthenticated) {
+			navigate({ to: "/login" });
 		}
 	}, [isLoadingAuth, isAuthenticated, navigate]);
 

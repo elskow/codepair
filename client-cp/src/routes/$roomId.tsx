@@ -197,7 +197,6 @@ function RoomComponent() {
 			notesPeer.cleanup();
 
 			setRoom(null);
-			localStorage.removeItem("lastVisitedRoom");
 			await navigate({ to: "/" });
 		} catch (error) {
 			console.error("Failed to end interview:", error);
@@ -256,13 +255,8 @@ function RoomComponent() {
 	}, []);
 
 	useEffect(() => {
-		// Save current room ID when entering
-		if (room?.isActive && isAuthenticated) {
-			localStorage.setItem("lastVisitedRoom", roomId);
-		}
 		return () => {
 			if (!room?.isActive) {
-				localStorage.removeItem("lastVisitedRoom");
 				webRTC.cleanup();
 				editorPeer.cleanup();
 				chatPeer.cleanup();
@@ -275,8 +269,6 @@ function RoomComponent() {
 		editorPeer.cleanup,
 		chatPeer.cleanup,
 		notesPeer.cleanup,
-		isAuthenticated,
-		roomId,
 	]);
 
 	// Check if the user is allowed to end the interview
