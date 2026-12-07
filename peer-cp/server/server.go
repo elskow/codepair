@@ -34,6 +34,7 @@ type Room struct {
 	language      string
 	chatMessages  []ChatMessage
 	currentNotes  string
+	notesHTML     string
 	peerConns     map[string]*webrtc.PeerConnection
 	videoTrack    *webrtc.TrackLocalStaticRTP
 	audioTrack    *webrtc.TrackLocalStaticRTP

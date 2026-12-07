@@ -33,6 +33,7 @@ func (s *Server) handleNotesMessage(ctx context.Context, c *websocket.Conn, room
 	switch msg.Type {
 	case "content":
 		room.currentNotes = msg.Content
+		room.notesHTML = msg.HTML
 		logger.Debug("Notes updated", zap.String("roomID", roomID))
 	}
 

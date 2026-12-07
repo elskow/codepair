@@ -516,6 +516,7 @@ func (s *Server) HandleNotesWS(c *websocket.Conn) {
 	localRoom.clientsMutex.Lock()
 	if s.config.Demo && localRoom.currentNotes == "" {
 		localRoom.currentNotes = demoNotes
+		localRoom.notesHTML = demoNotes
 	}
 	localRoom.notesClients[c] = client
 	localRoom.clientsMutex.Unlock()
@@ -523,10 +524,11 @@ func (s *Server) HandleNotesWS(c *websocket.Conn) {
 	logger.Info("Notes client connected", zap.String("roomID", roomID))
 
 	// Send current notes state to new client
-	if localRoom.currentNotes != "" {
+	if localRoom.currentNotes != "" || localRoom.notesHTML != "" {
 		syncMessage := NotesMessage{
 			Type:    "sync",
 			Content: localRoom.currentNotes,
+			HTML:    localRoom.notesHTML,
 		}
 		if err := c.WriteJSON(syncMessage); err != nil {
 			logger.Error("Failed to send notes sync message", zap.Error(err))
