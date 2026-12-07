@@ -10,6 +10,7 @@ import (
 )
 
 type Config struct {
+	Demo   bool `mapstructure:"demo"`
 	Server struct {
 		Address            string        `mapstructure:"address"`
 		StunServerURL      string        `mapstructure:"stun_server_url"`
@@ -73,6 +74,8 @@ func LoadConfig(configFile string) (Config, error) {
 }
 
 func applyEnv(config *Config) {
+	value := strings.ToLower(strings.TrimSpace(os.Getenv("DEMO_MODE")))
+	config.Demo = value == "1" || value == "true" || value == "yes"
 	if port := os.Getenv("PORT"); port != "" {
 		if !strings.HasPrefix(port, ":") {
 			port = ":" + port

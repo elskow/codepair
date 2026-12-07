@@ -43,6 +43,10 @@ func NewConnection(dsn string) (*gorm.DB, error) {
 		return nil, fmt.Errorf("failed to create initial user: %w", err)
 	}
 
+	if err := SeedDemo(db); err != nil {
+		return nil, fmt.Errorf("failed to seed demo data: %w", err)
+	}
+
 	return db, nil
 }
 

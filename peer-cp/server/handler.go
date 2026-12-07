@@ -11,6 +11,26 @@ import (
 	"golang.org/x/net/context"
 )
 
+const demoCode = `package main
+
+import "fmt"
+
+func twoSum(nums []int, target int) []int {
+	seen := make(map[int]int)
+	for index, number := range nums {
+		if previous, ok := seen[target-number]; ok {
+			return []int{previous, index}
+		}
+		seen[number] = index
+	}
+	return nil
+}
+
+func main() {
+	fmt.Println(twoSum([]int{2, 7, 11, 15}, 9))
+}
+`
+
 func (s *Server) HandleEditorWS(c *websocket.Conn) {
 	defer c.Close()
 
@@ -44,6 +64,10 @@ func (s *Server) HandleEditorWS(c *websocket.Conn) {
 	s.roomsMutex.Unlock()
 
 	localRoom.clientsMutex.Lock()
+	if s.config.Demo && localRoom.currentCode == "" {
+		localRoom.currentCode = demoCode
+		localRoom.language = "go"
+	}
 	localRoom.editorClients[c] = client
 	localRoom.clientsMutex.Unlock()
 

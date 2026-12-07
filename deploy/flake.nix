@@ -6,7 +6,7 @@
       web = {
         kind = "web";
         profile = "generic";
-        image = "ghcr.io/elskow/codepair-web:main";
+        image = "ghcr.io/elskow/codepair-web:demo";
         health = "http";
         health_path = "/healthz";
         mem = "128MiB";
@@ -17,7 +17,7 @@
       core = {
         kind = "service";
         profile = "go";
-        image = "ghcr.io/elskow/codepair-server:main";
+        image = "ghcr.io/elskow/codepair-server:demo";
         port = 9000;
         health = "tcp";
         health_path = "/health";
@@ -33,13 +33,14 @@
           "JWT_REFRESH_SECRET"
           "BOOTSTRAP_ADMIN_EMAIL"
           "BOOTSTRAP_ADMIN_PASSWORD"
+          "DEMO_MODE"
         ];
       };
 
       peer = {
         kind = "service";
         profile = "go";
-        image = "ghcr.io/elskow/codepair-server:main";
+        image = "ghcr.io/elskow/codepair-server:demo";
         port = 9001;
         health = "tcp";
         health_path = "/health";
@@ -49,6 +50,7 @@
         env = [
           "ROLE"
           "CORE_BASE_URL"
+          "DEMO_MODE"
           "TURN_KEY_ID"
           "TURN_KEY_API_TOKEN"
         ];
@@ -61,16 +63,6 @@
         port = 5432;
         health = "tcp";
         mem = "256MiB";
-        volumes = [
-          {
-            name = "codepair-pgdata";
-            path = "/var/lib/postgresql/data";
-          }
-        ];
-        backup = {
-          hour = 3;
-          keep = 7;
-        };
         secrets = true;
         env = [
           "POSTGRES_USER"
