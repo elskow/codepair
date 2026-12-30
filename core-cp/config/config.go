@@ -90,7 +90,9 @@ func applyEnv(config *Config) {
 	}
 	override(&config.Database.Host, os.Getenv("CODEPAIR_DB_HOST"))
 	override(&config.Database.Host, os.Getenv("DATABASE_HOST"))
+	override(&config.Database.Host, os.Getenv("DB_HOST"))
 	override(&config.Database.Port, os.Getenv("DATABASE_PORT"))
+	override(&config.Database.Port, os.Getenv("DB_PORT"))
 	override(&config.Database.User, os.Getenv("DATABASE_USER"))
 	override(&config.Database.Password, os.Getenv("DATABASE_PASSWORD"))
 	override(&config.Database.DBName, os.Getenv("DATABASE_DBNAME"))

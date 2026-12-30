@@ -11,7 +11,7 @@ server {
     }
 
     location /api/ {
-        set $core http://${CODEPAIR_CORE_HOST}:9000;
+        set $core http://${CORE_HOST}:${CORE_PORT};
         rewrite ^/api/(.*)$ /$1 break;
         proxy_pass $core;
         proxy_http_version 1.1;
@@ -22,7 +22,7 @@ server {
     }
 
     location /ws/ {
-        set $peer http://${CODEPAIR_PEER_HOST}:9001;
+        set $peer http://${PEER_HOST}:${PEER_PORT};
         rewrite ^/ws/(.*)$ /$1 break;
         proxy_pass $peer;
         proxy_http_version 1.1;

@@ -15,7 +15,11 @@ RUN pnpm build
 
 FROM nginx:1.27-alpine
 
-ENV PORT=8080 CODEPAIR_CORE_HOST=codepair-core CODEPAIR_PEER_HOST=codepair-peer
+ENV PORT=8080 \
+    CORE_HOST=codepair-core \
+    CORE_PORT=9000 \
+    PEER_HOST=codepair-peer \
+    PEER_PORT=9001
 
 COPY nginx.conf.template /etc/nginx/codepair.conf.template
 COPY docker-entrypoint.sh /usr/local/bin/codepair-entrypoint

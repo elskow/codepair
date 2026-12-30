@@ -85,6 +85,13 @@ func applyEnv(config *Config) {
 	if host := os.Getenv("CODEPAIR_CORE_HOST"); host != "" {
 		config.Core.BaseURL = "http://" + host + ":8080"
 	}
+	if host := os.Getenv("CORE_HOST"); host != "" {
+		port := os.Getenv("CORE_PORT")
+		if port == "" {
+			port = "8080"
+		}
+		config.Core.BaseURL = "http://" + host + ":" + port
+	}
 	override(&config.Core.BaseURL, os.Getenv("CORE_BASE_URL"))
 	override(&config.Server.StunServerURL, os.Getenv("STUN_SERVER_URL"))
 	override(&config.Server.ICETransportPolicy, os.Getenv("ICE_TRANSPORT_POLICY"))
